@@ -4434,7 +4434,21 @@ class DataFrame(NDFrame, OpsMixin):
             return self.where(key)
 
         # Do we have a (boolean) 1d indexer?
-        if com.is_bool_indexer(key):
+        # An empty Series produced by row-wise operations can have float dtype
+        # (for example, ``DataFrame.apply`` on an empty frame).  When its index
+        # matches an empty frame, it is still an empty row mask rather than a
+        # list-like column indexer.
+        is_bool_indexer = com.is_bool_indexer(key)
+        if (
+            not is_bool_indexer
+            and isinstance(key, Series)
+            and len(key) == 0
+            and len(self.index) == 0
+            and key.index.equals(self.index)
+        ):
+            is_bool_indexer = True
+
+        if is_bool_indexer:
             return self._getitem_bool_array(key)
 
         # We are left with two options: a single key, and a collection of keys,

@@ -495,6 +495,15 @@ class TestGetitemBooleanMask:
         df2 = df[df > 0]
         tm.assert_frame_equal(df, df2)
 
+    def test_getitem_empty_frame_with_empty_series_mask(self):
+        # GH#73063
+        df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6]})[0:0]
+        mask = df[["a", "b"]].apply(lambda row: False, axis=1)
+
+        result = df[mask]
+
+        tm.assert_frame_equal(result, df)
+
     def test_getitem_returns_view_when_column_is_unique_in_df(self):
         # GH#45316
         df = pd.DataFrame([[1, 2, 3], [4, 5, 6]], columns=["a", "a", "b"])
